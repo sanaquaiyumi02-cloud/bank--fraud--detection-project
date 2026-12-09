@@ -1,0 +1,171 @@
+#code for making this project
+
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from datetime import datetime
+
+# ==========================================
+#       BANK FRAUD DETECTION SYSTEM
+# ==========================================
+
+# Training dataset
+data = {
+    'amount': [
+        100, 200, 500, 1000, 2000,
+        5000, 10000, 50000, 75000, 100000,
+        150000, 200000, 250000, 300000,
+        400000, 500000
+    ],
+
+    'transactions': [
+        1, 1, 2, 2, 3, 2, 3, 10,
+        12, 15, 20, 25, 30, 35, 40, 50
+    ],
+
+    'location_mismatch': [
+        0, 0, 0, 0, 0, 0, 0, 1,
+        1, 1, 1, 1, 1, 1, 1, 1
+    ],
+
+    'fraud': [
+        0, 0, 0, 0, 0, 0, 0, 1,
+        1, 1, 1, 1, 1, 1, 1, 1
+    ]
+}
+
+df = pd.DataFrame(data)
+
+# Prepare machine learning model
+X = df[['amount', 'transactions',
+        'location_mismatch']]
+
+y = df['fraud']
+
+model = DecisionTreeClassifier(random_state=42)
+model.fit(X, y)
+
+# Store transaction history
+transaction_history = []
+
+
+# Display menu
+def display_menu():
+    print("\n====================================")
+    print("       BANK FRAUD DETECTION")
+    print("====================================")
+    print("1. Check New Transaction")
+    print("2. View Transaction History")
+    print("3. Exit")
+    print("====================================")
+
+
+# Fraud detection function
+def detect_fraud():
+
+    print("\n--- ENTER TRANSACTION DETAILS ---")
+
+    try:
+        amount = float(input("Enter transaction amount: "))
+        transactions = int(
+            input("Enter number of transactions today: ")
+        )
+
+        location = int(input(
+            "Unusual location? (1=Yes, 0=No): "
+        ))
+
+        if amount < 0 or transactions < 0:
+            print("Invalid transaction details!")
+            return
+
+        if location not in [0, 1]:
+            print("Location must be 0 or 1!")
+            return
+
+        # Prepare transaction data
+        new_transaction = pd.DataFrame([{
+            'amount': amount,
+            'transactions': transactions,
+            'location_mismatch': location
+        }])
+
+        # Predict fraud
+        prediction = model.predict(new_transaction)
+
+        # Save transaction details
+        if prediction[0] == 1:
+            status = "SUSPICIOUS - REVIEW REQUIRED"
+        else:
+            status = "NOT FLAGGED"
+
+        transaction = {
+            'Date': datetime.now().strftime(
+                "%d-%m-%Y %H:%M:%S"
+            ),
+            'Amount': amount,
+            'Transactions': transactions,
+            'Unusual Location': location,
+            'Status': status
+        }
+
+        transaction_history.append(transaction)
+
+        # Display result
+        print("\n========== TRANSACTION RESULT ==========")
+
+        if prediction[0] == 1:
+            print("WARNING: SUSPICIOUS TRANSACTION!")
+            print("Further verification is required.")
+        else:
+            print("Transaction is NOT FLAGGED by the model.")
+
+        print("Amount:", amount)
+        print("Status:", status)
+        print("========================================")
+
+    except ValueError:
+        print("Please enter valid numeric values.")
+
+
+# View transaction history
+def view_history():
+
+    print("\n========== TRANSACTION HISTORY ==========")
+
+    if len(transaction_history) == 0:
+        print("No transactions found.")
+        return
+
+    history = pd.DataFrame(transaction_history)
+
+    print(history.to_string(index=False))
+
+    print("=========================================")
+
+
+# Main program
+def main():
+
+    while True:
+
+        display_menu()
+
+        choice = input("Enter your choice: ")
+
+        if choice == '1':
+            detect_fraud()
+
+        elif choice == '2':
+            view_history()
+
+        elif choice == '3':
+            print("\nThank you for using Bank Fraud Detection!")
+            break
+
+        else:
+            print("Invalid choice! Please try again.")
+
+
+# Start application
+if __name__ == "__main__":
+    main()
